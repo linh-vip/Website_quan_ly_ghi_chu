@@ -19,9 +19,9 @@ jobs:
           node-version: '20'
 
       - name: Build React Frontend
-        working-directory: Code/frontend
+        working-directory: frontend
         run: |
-          npm ci
+          npm install
           npm run build
 
       - name: Setup PHP
@@ -30,15 +30,15 @@ jobs:
           php-version: '8.2'
 
       - name: Install Laravel Dependencies
-        working-directory: Code/backend
+        working-directory: backend
         run: composer install --no-dev --optimize-autoloader --ignore-platform-reqs
 
       - name: Prepare Deploy Package
         run: |
           mkdir -p deploy_output/backend
-          cp -r Code/frontend/dist/* deploy_output/
-          cp .htaccess.root deploy_output/.htaccess
-          rsync -av --exclude='.git' --exclude='.env' --exclude='node_modules' --exclude='tests' Code/backend/ deploy_output/backend/
+          cp -r frontend/dist/* deploy_output/
+          if [ -f .htaccess.root ]; then cp .htaccess.root deploy_output/.htaccess; fi
+          rsync -av --exclude='.git' --exclude='.env' --exclude='node_modules' --exclude='tests' backend/ deploy_output/backend/
           mkdir -p deploy_output/backend/storage/framework/{sessions,views,cache}
           chmod -R 775 deploy_output/backend/storage deploy_output/backend/bootstrap/cache
 
