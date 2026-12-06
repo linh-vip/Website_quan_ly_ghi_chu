@@ -1,0 +1,14 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Chuyển toàn bộ request /api sang Laravel
+    RewriteRule ^api/(.*)$ backend/public/index.php [L,QSA]
+
+    # Giữ nguyên nếu file hoặc thư mục tĩnh tồn tại
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # Các đường dẫn còn lại trả về React SPA
+    RewriteRule ^ index.html [L]
+</IfModule>

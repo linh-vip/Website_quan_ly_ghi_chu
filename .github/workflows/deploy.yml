@@ -1,0 +1,53 @@
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build React Frontend
+        working-directory: Code/frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+
+      - name: Install Laravel Dependencies
+        working-directory: Code/backend
+        run: composer install --no-dev --optimize-autoloader --ignore-platform-reqs
+
+      - name: Prepare Deploy Package
+        run: |
+          mkdir -p deploy_output/backend
+          cp -r Code/frontend/dist/* deploy_output/
+          cp .htaccess.root deploy_output/.htaccess
+          rsync -av --exclude='.git' --exclude='.env' --exclude='node_modules' --exclude='tests' Code/backend/ deploy_output/backend/
+          mkdir -p deploy_output/backend/storage/framework/{sessions,views,cache}
+          chmod -R 775 deploy_output/backend/storage deploy_output/backend/bootstrap/cache
+
+      - name: Upload via FTP to InfinityFree
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./deploy_output/
+          server-dir: /htdocs/
+          dangerous-clean-slate: false
