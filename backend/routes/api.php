@@ -17,6 +17,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/dat-lai-mat-khau', [AuthController::class, 'datLaiMatKhau']);
 });
 
+Route::post('/tro-giup/kiem-tra', [TroGiupController::class, 'kiemTraEmail'])->middleware('throttle:20,10');
 Route::post('/tro-giup', [TroGiupController::class, 'guiYeuCau'])->middleware('throttle:5,10');
 
 // Nhóm API yêu cầu đã đăng nhập & tài khoản đang hoạt động

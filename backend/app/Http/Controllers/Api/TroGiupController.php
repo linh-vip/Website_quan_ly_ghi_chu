@@ -16,19 +16,72 @@ use Illuminate\Support\Str;
 
 class TroGiupController extends Controller
 {
+    public function kiemTraEmail(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+        ], [
+            'email.required' => 'Vui lòng nhập địa chỉ email tài khoản.',
+            'email.email'    => 'Địa chỉ email không hợp lệ.',
+        ]);
+
+        $emailChuan = mb_strtolower(trim($validated['email']));
+        $nguoiDung = NguoiDung::whereRaw('LOWER(email) = ?', [$emailChuan])->first();
+
+        if (!$nguoiDung) {
+            return response()->json([
+                'message' => 'Email này không tồn tại trong hệ thống. Vui lòng kiểm tra lại.',
+                'errors'  => [
+                    'email' => ['Email này không tồn tại trong hệ thống. Vui lòng kiểm tra lại.'],
+                ],
+            ], 422);
+        }
+
+        $yeuCauChoXuLy = YeuCauTroGiup::whereRaw('LOWER(email_lien_he) = ?', [$emailChuan])
+            ->where('trang_thai', 'cho_xu_ly')
+            ->orderByDesc('created_at')
+            ->get([
+                'id',
+                'ma_yeu_cau',
+                'ho_ten',
+                'email_lien_he',
+                'loai_van_de',
+                'tieu_de',
+                'noi_dung',
+                'anh_minh_chung',
+                'trang_thai',
+                'created_at',
+            ]);
+
+        return response()->json([
+            'message' => $yeuCauChoXuLy->isNotEmpty()
+                ? 'Tài khoản của bạn đang có yêu cầu trợ giúp chưa được xử lý.'
+                : 'Email hợp lệ. Bạn có thể tạo yêu cầu trợ giúp mới.',
+            'data' => [
+                'nguoi_dung' => [
+                    'ho_ten'     => $nguoiDung->ho_ten,
+                    'email'      => $nguoiDung->email,
+                    'trang_thai' => (int) $nguoiDung->trang_thai,
+                    'bi_khoa'    => (int) $nguoiDung->trang_thai === 0,
+                ],
+                'co_yeu_cau_cho_xu_ly' => $yeuCauChoXuLy->isNotEmpty(),
+                'yeu_cau_cho_xu_ly'    => $yeuCauChoXuLy,
+            ],
+        ]);
+    }
+
     public function guiYeuCau(Request $request)
     {
         $validated = $request->validate([
-            'ho_ten'         => ['required', 'string', 'max:100'],
+            'ho_ten'         => ['nullable', 'string', 'max:100'],
             'email_lien_he'  => ['required', 'email', 'max:150'],
             'loai_van_de'    => ['required', 'string', 'in:tai_khoan_bi_khoa,khong_nhan_duoc_otp,khac'],
             'tieu_de'        => ['required', 'string', 'max:200'],
             'noi_dung'       => ['required', 'string', 'max:2000'],
             'anh_minh_chung' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
         ], [
-            'ho_ten.required'        => 'Vui lòng nhập họ và tên.',
-            'email_lien_he.required' => 'Vui lòng nhập email liên hệ.',
-            'email_lien_he.email'    => 'Địa chỉ email liên hệ không hợp lệ.',
+            'email_lien_he.required' => 'Vui lòng nhập email tài khoản.',
+            'email_lien_he.email'    => 'Địa chỉ email không hợp lệ.',
             'loai_van_de.required'   => 'Vui lòng chọn loại vấn đề.',
             'loai_van_de.in'         => 'Loại vấn đề không hợp lệ.',
             'tieu_de.required'       => 'Vui lòng nhập tiêu đề yêu cầu.',
@@ -38,14 +91,36 @@ class TroGiupController extends Controller
             'anh_minh_chung.max'     => 'Dung lượng ảnh minh chứng tối đa 10MB.',
         ]);
 
+        $emailChuan = mb_strtolower(trim($validated['email_lien_he']));
+        $nguoiDung = NguoiDung::whereRaw('LOWER(email) = ?', [$emailChuan])->first();
+
+        if (!$nguoiDung) {
+            return response()->json([
+                'message' => 'Email này không tồn tại trong hệ thống. Vui lòng kiểm tra lại.',
+                'errors'  => [
+                    'email_lien_he' => ['Email này không tồn tại trong hệ thống. Vui lòng kiểm tra lại.'],
+                ],
+            ], 422);
+        }
+
+        $daCoChoXuLy = YeuCauTroGiup::whereRaw('LOWER(email_lien_he) = ?', [$emailChuan])
+            ->where('trang_thai', 'cho_xu_ly')
+            ->exists();
+
+        if ($daCoChoXuLy) {
+            return response()->json([
+                'message' => 'Tài khoản này đang có yêu cầu trợ giúp chưa được xử lý. Vui lòng chờ quản trị viên phản hồi trước khi tạo yêu cầu mới.',
+            ], 422);
+        }
+
         $urlAnh = $request->hasFile('anh_minh_chung')
             ? $this->taiLenAnhMinhChung($request->file('anh_minh_chung'))
             : null;
 
         $yeuCau = YeuCauTroGiup::create([
             'ma_yeu_cau'     => $this->taoMaYeuCauDuyNhat(),
-            'ho_ten'         => trim($validated['ho_ten']),
-            'email_lien_he'  => trim($validated['email_lien_he']),
+            'ho_ten'         => mb_substr($nguoiDung->ho_ten, 0, 100),
+            'email_lien_he'  => $nguoiDung->email,
             'loai_van_de'    => $validated['loai_van_de'],
             'tieu_de'        => trim($validated['tieu_de']),
             'noi_dung'       => trim($validated['noi_dung']),
