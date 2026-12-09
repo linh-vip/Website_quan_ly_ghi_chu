@@ -1,61 +1,68 @@
-export default function AuthHeroPanel({ className = '' }) {
+import { NotebookPen, ReceiptText, ChartColumn, ShieldCheck } from 'lucide-react';
+
+const ICONS = {
+  note: NotebookPen,
+  receipt: ReceiptText,
+  chart: ChartColumn,
+  shield: ShieldCheck,
+};
+
+const DEFAULT_FEATURES = [
+  {
+    icon: 'note',
+    title: 'Ghi chép nhanh',
+    text: 'Ghi lại khoản thu chi chỉ với vài thao tác.',
+  },
+  {
+    icon: 'receipt',
+    title: 'Đính kèm hóa đơn',
+    text: 'Lưu ảnh hóa đơn cùng từng giao dịch để tra cứu về sau.',
+  },
+  {
+    icon: 'chart',
+    title: 'Báo cáo thu chi',
+    text: 'Phân loại giao dịch và xem tổng quan theo khoảng thời gian bạn chọn.',
+  },
+];
+
+export default function AuthHeroPanel({
+  className = '',
+  title = 'Ghi chép thu chi dễ dàng, kiểm soát dòng tiền chủ động.',
+  description = 'Lưu các khoản thu chi, đính kèm hóa đơn và theo dõi báo cáo trực quan trong một không gian riêng tư.',
+  features = DEFAULT_FEATURES,
+}) {
   return (
-    <div
-      className={`flex flex-col justify-between bg-[#043947] p-5 text-white sm:p-8 lg:p-10 ${className}`}
+    <aside
+      className={`relative flex-col justify-between overflow-hidden bg-brand p-10 text-white ${className}`}
     >
-      {/* Tiêu đề & Đoạn văn bản mô tả hệ thống */}
-      <div>
-        <h2 className="text-xl font-bold leading-snug tracking-tight sm:text-2xl lg:text-3xl">
-          Ghi chép thu chi dễ dàng,
-          <br />
-          kiểm soát dòng tiền chủ động.
-        </h2>
-        <p className="mt-2.5 text-xs leading-relaxed text-slate-200/90 sm:mt-3 sm:text-sm">
-         Lưu lại các khoản thu chi, đính kèm hóa đơn và theo dõi báo cáo trực quan trong một không gian riêng tư. Đăng nhập để tiếp tục quản lý tài chính của bạn.
-        </p>
+      {/* Họa tiết nền: vòng tròn mờ, không cần ảnh ngoài */}
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/5" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-brand-soft/60" />
+
+      <div className="relative">
+        <h2 className="text-3xl font-bold leading-tight tracking-tight text-balance">{title}</h2>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-slate-200/90">{description}</p>
       </div>
 
-      {/* Khung ảnh minh họa ở giữa */}
-      <div className="my-4 overflow-hidden rounded-2xl bg-slate-200/10 shadow-inner sm:my-6">
-        <img
-          src="/images/notebook-cover.jpg"
-          onError={(e) => {
-            e.currentTarget.src =
-              'https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=900&q=80';
-          }}
-          alt="Sổ tay quản lý ghi chú và chi tiêu"
-          className="h-36 w-full object-cover sm:h-48 lg:h-52"
-        />
-      </div>
-
-      {/* 2 Thẻ thông tin tóm tắt phía dưới */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5">
-        <div className="rounded-2xl bg-white p-4 text-slate-800 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span className="text-xs font-bold text-slate-900">Ghi chép nhanh</span>
-            </div>
-            <span className="text-[11px] font-medium text-slate-400">Gần đây</span>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">
-            Ghi lại khoản thu chi và lưu ảnh hóa đơn chỉ với vài thao tác.
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-white p-4 text-slate-800 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span className="text-xs font-bold text-slate-900">Báo cáo thu chi</span>
-            </div>
-            <span className="text-[11px] font-medium text-slate-400">Tổng quan</span>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">
-           Phân loại giao dịch và xem tổng quan theo khoảng thời gian bạn chọn.
-          </p>
-        </div>
-      </div>
-    </div>
+      <ul className="relative mt-10 space-y-3">
+        {features.map(({ icon, title: featureTitle, text }) => {
+          const Icon = ICONS[icon] ?? NotebookPen;
+          return (
+            <li
+              key={featureTitle}
+              className="flex items-start gap-3.5 rounded-2xl bg-white/10 p-4 ring-1 ring-white/10 backdrop-blur-sm"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">{featureTitle}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-200/80">{text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </aside>
   );
 }

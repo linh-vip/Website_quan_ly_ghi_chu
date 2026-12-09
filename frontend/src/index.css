@@ -1,1 +1,67 @@
 @import "tailwindcss";
+
+@theme {
+  --color-brand: #043947;
+  --color-brand-dark: #032c37;
+  --color-brand-soft: #0a4b5c;
+  --color-canvas: #f3f5f6;
+}
+
+/*
+ * Chống iOS Safari tự phóng to trang khi focus vào ô nhập liệu.
+ * iOS chỉ zoom khi font-size của control < 16px, nên ép 16px cho mọi form
+ * trên thiết bị cảm ứng. Không dùng maximum-scale để vẫn cho phép người dùng
+ * tự zoom (accessibility).
+ */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: clip;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Thành phần dùng chung cho các trang xác thực (đăng nhập / đăng ký) */
+@layer components {
+  .auth-label {
+    @apply mb-1.5 block text-xs font-semibold text-slate-700;
+  }
+
+  .auth-input {
+    @apply w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3.5 text-base text-slate-800 transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:py-2.5 sm:text-sm;
+  }
+
+  .auth-input-icon {
+    @apply pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400;
+  }
+
+  .auth-icon-btn {
+    @apply absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 transition-colors hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand;
+  }
+
+  .auth-link {
+    @apply rounded text-xs font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+  }
+
+  .auth-btn-primary {
+    @apply flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-brand px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
