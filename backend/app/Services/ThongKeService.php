@@ -29,25 +29,40 @@ class ThongKeService
         $cotMauDm = collect(['mau_sac', 'ma_mau', 'color'])
             ->first(fn ($c) => in_array($c, $cotDanhMuc, true));
 
+        $dauThang = Carbon::createFromDate($nam, $thang, 1)->startOfMonth();
+        $ngayDauThang = $dauThang->format('Y-m-d');
+        $ngayCuoiThang = $dauThang->copy()->endOfMonth()->format('Y-m-d');
+        $soNgayTrongThang = $dauThang->daysInMonth;
+
         $queryKy = DB::table('ghi_chu_chi_tieu')
             ->where('nguoi_dung_id', $nguoiDung->id)
             ->when($coDeletedAt, fn ($q) => $q->whereNull('deleted_at'))
-            ->whereMonth('ngay_giao_dich', $thang)
-            ->whereYear('ngay_giao_dich', $nam);
+            ->whereBetween('ngay_giao_dich', [$ngayDauThang, $ngayCuoiThang]);
 
-        $tongThu = (float) (clone $queryKy)->whereIn($cotLoai, ['thu', 'thu_nhap'])->sum('so_tien');
-        $tongChi = (float) (clone $queryKy)->whereIn($cotLoai, ['chi', 'chi_tieu'])->sum('so_tien');
-        $soGiaoDich = (int) (clone $queryKy)->count();
+        $tongQuan = (clone $queryKy)
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN {$cotLoai} IN ('thu', 'thu_nhap') THEN so_tien ELSE 0 END), 0) as tong_thu,
+                COALESCE(SUM(CASE WHEN {$cotLoai} IN ('chi', 'chi_tieu') THEN so_tien ELSE 0 END), 0) as tong_chi,
+                COUNT(*) as so_giao_dich
+            ")
+            ->first();
+
+        $tongThu = (float) ($tongQuan->tong_thu ?? 0);
+        $tongChi = (float) ($tongQuan->tong_chi ?? 0);
+        $soGiaoDich = (int) ($tongQuan->so_giao_dich ?? 0);
 
         // Biểu đồ biến động theo ngày trong tháng
-        $soNgayTrongThang = Carbon::createFromDate($nam, $thang, 1)->daysInMonth;
+        $bieuThucNgay = DB::getDriverName() === 'sqlite'
+            ? "CAST(strftime('%d', ngay_giao_dich) AS INTEGER)"
+            : 'DAY(ngay_giao_dich)';
+
         $duLieuTheoNgay = (clone $queryKy)
             ->select([
-                DB::raw('DAY(ngay_giao_dich) as ngay'),
+                DB::raw("{$bieuThucNgay} as ngay"),
                 DB::raw("SUM(CASE WHEN {$cotLoai} IN ('thu', 'thu_nhap') THEN so_tien ELSE 0 END) as thu"),
                 DB::raw("SUM(CASE WHEN {$cotLoai} IN ('chi', 'chi_tieu') THEN so_tien ELSE 0 END) as chi"),
             ])
-            ->groupBy(DB::raw('DAY(ngay_giao_dich)'))
+            ->groupBy(DB::raw($bieuThucNgay))
             ->get()
             ->keyBy('ngay');
 
@@ -68,8 +83,7 @@ class ThongKeService
             ->leftJoin('danh_muc', 'ghi_chu_chi_tieu.danh_muc_id', '=', 'danh_muc.id')
             ->where('ghi_chu_chi_tieu.nguoi_dung_id', $nguoiDung->id)
             ->when($coDeletedAt, fn ($q) => $q->whereNull('ghi_chu_chi_tieu.deleted_at'))
-            ->whereMonth('ghi_chu_chi_tieu.ngay_giao_dich', $thang)
-            ->whereYear('ghi_chu_chi_tieu.ngay_giao_dich', $nam)
+            ->whereBetween('ghi_chu_chi_tieu.ngay_giao_dich', [$ngayDauThang, $ngayCuoiThang])
             ->where("ghi_chu_chi_tieu.{$cotLoai}", $loaiTyTrong)
             ->select([
                 'ghi_chu_chi_tieu.danh_muc_id',
@@ -107,8 +121,7 @@ class ThongKeService
             ->leftJoin('danh_muc', 'ghi_chu_chi_tieu.danh_muc_id', '=', 'danh_muc.id')
             ->where('ghi_chu_chi_tieu.nguoi_dung_id', $nguoiDung->id)
             ->when($coDeletedAt, fn ($q) => $q->whereNull('ghi_chu_chi_tieu.deleted_at'))
-            ->whereMonth('ghi_chu_chi_tieu.ngay_giao_dich', $thang)
-            ->whereYear('ghi_chu_chi_tieu.ngay_giao_dich', $nam);
+            ->whereBetween('ghi_chu_chi_tieu.ngay_giao_dich', [$ngayDauThang, $ngayCuoiThang]);
 
         if (in_array($loaiLoc, ['thu', 'chi'], true)) {
             $queryGanDay->where("ghi_chu_chi_tieu.{$cotLoai}", $loaiLoc === 'thu' ? 'thu_nhap' : 'chi_tieu');

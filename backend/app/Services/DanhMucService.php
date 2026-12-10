@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\NguoiDung;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -306,9 +307,7 @@ class DanhMucService
 
     private function timDanhMucSoHuu(NguoiDung $nguoiDung, int $id, array $schema, bool $baoGomDaXoa = false): object
     {
-        $query = DB::table('danh_muc')
-            ->where('id', $id)
-            ->where($schema['cot_nguoi_dung'], $nguoiDung->id);
+        $query = DB::table('danh_muc')->where('id', $id);
 
         if (!$baoGomDaXoa && $schema['co_deleted_at']) {
             $query->whereNull('deleted_at');
@@ -317,7 +316,11 @@ class DanhMucService
         $danhMuc = $query->first();
 
         if (!$danhMuc) {
-            throw new NotFoundHttpException('Không tìm thấy danh mục hoặc bạn không có quyền thao tác.');
+            throw new NotFoundHttpException('Không tìm thấy danh mục.');
+        }
+
+        if ((int) ($danhMuc->{$schema['cot_nguoi_dung']} ?? 0) !== (int) $nguoiDung->id) {
+            throw new AccessDeniedHttpException('Bạn không có quyền thao tác trên danh mục này.');
         }
 
         return $danhMuc;

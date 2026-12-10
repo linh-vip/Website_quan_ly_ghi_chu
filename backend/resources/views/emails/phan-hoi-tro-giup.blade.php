@@ -20,6 +20,7 @@
         $nhanLoaiVanDe = match ($yeuCau->loai_van_de) {
             'tai_khoan_bi_khoa'   => 'Tài khoản bị khóa',
             'khong_nhan_duoc_otp' => 'Không nhận được mã OTP khôi phục mật khẩu',
+            'loi_dang_nhap'       => 'Lỗi đăng nhập',
             default               => 'Vấn đề đăng nhập khác',
         };
     @endphp

@@ -32,7 +32,7 @@ class LuuGhiChuRequest extends FormRequest
             'so_tien'        => ['required', 'numeric', 'gt:0', 'max:999999999999'],
             'ngay_giao_dich' => ['required', 'date'],
             'noi_dung'       => ['nullable', 'string', 'max:500'],
-            'tep_dinh_kem'   => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm', 'max:20480'],
+            'tep_dinh_kem'   => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,gif,pdf,mp4,mov,webm', 'max:20480'],
             'xoa_tep_cu'     => ['nullable', 'boolean'],
         ];
     }
@@ -50,7 +50,7 @@ class LuuGhiChuRequest extends FormRequest
             'ngay_giao_dich.required' => 'Vui lòng chọn ngày giao dịch.',
             'ngay_giao_dich.date'     => 'Ngày giao dịch không đúng định dạng.',
             'noi_dung.max'            => 'Nội dung ghi chú không được vượt quá 500 ký tự.',
-            'tep_dinh_kem.mimes'      => 'Tệp đính kèm chỉ hỗ trợ ảnh (JPG, PNG, WEBP, GIF) hoặc video (MP4, MOV, WEBM).',
+            'tep_dinh_kem.mimes'      => 'Tệp đính kèm chỉ hỗ trợ ảnh (JPG, PNG, WEBP, GIF), tài liệu PDF hoặc video (MP4, MOV, WEBM).',
             'tep_dinh_kem.max'        => 'Dung lượng tệp đính kèm tối đa 20MB.',
             'xoa_tep_cu.boolean'      => 'Giá trị xóa tệp cũ không hợp lệ.',
         ];

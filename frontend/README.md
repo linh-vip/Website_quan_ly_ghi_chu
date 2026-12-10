@@ -1,16 +1,33 @@
-# React + Vite
+# Frontend - Quản Lý Ghi Chú Chi Tiêu (React + Vite + Tailwind CSS)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Giao diện web responsive (Desktop & Mobile Bottom Navigation) hỗ trợ chế độ Sáng/Tối, đồng bộ bộ lọc qua URL, cache thống kê và xuất báo cáo CSV chuẩn Excel.
 
-Currently, two official plugins are available:
+## Khởi chạy dự án
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### Qua Docker (tại thư mục gốc)
+```powershell
+docker compose up --build -d
+```
+Truy cập: `http://localhost:5173`
 
-## React Compiler
+### Chạy cục bộ trong `frontend/`
+```powershell
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Kiểm tra chất lượng & Đóng gói
 
-## Expanding the Oxlint configuration
+```powershell
+npm run lint
+npm run build
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Tính năng nổi bật & Phím tắt tiện ích
+
+- **Tạo nhanh danh mục:** Nút `+ Tạo nhanh` ngay trong modal thêm/sửa ghi chú.
+- **Xuất CSV chuẩn Excel:** Xuất danh sách giao dịch hoặc thống kê danh mục kèm UTF-8 BOM (`\uFEFF`) không lỗi font tiếng Việt.
+- **Phím tắt trên trang Ghi chú:**
+  - `/`: Focus nhanh vào ô tìm kiếm từ khóa.
+  - `Alt + N`: Mở nhanh form thêm ghi chú mới.
+  - `Escape`: Đóng nhanh modal đang mở (hoặc đóng form tạo nhanh danh mục trước nếu đang mở chồng lớp).

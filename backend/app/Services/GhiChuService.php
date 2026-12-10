@@ -64,12 +64,7 @@ class GhiChuService
         $thongKeNgay = [];
         if (!$xemThungRac) {
             $queryThongKeNgay = (clone $query);
-            if (!empty($boLoc['thang'])) {
-                $queryThongKeNgay->whereMonth('ghi_chu_chi_tieu.ngay_giao_dich', (int) $boLoc['thang']);
-            }
-            if (!empty($boLoc['nam'])) {
-                $queryThongKeNgay->whereYear('ghi_chu_chi_tieu.ngay_giao_dich', (int) $boLoc['nam']);
-            }
+            $this->apDungLocThangNam($queryThongKeNgay, $boLoc);
 
             $thongKeNgay = $queryThongKeNgay
                 ->select([
@@ -106,22 +101,21 @@ class GhiChuService
             } elseif (!empty($mangCacNgay)) {
                 $query->whereIn(DB::raw('DATE(ghi_chu_chi_tieu.ngay_giao_dich)'), $mangCacNgay);
             } else {
-                if (!empty($boLoc['thang'])) {
-                    $query->whereMonth('ghi_chu_chi_tieu.ngay_giao_dich', (int) $boLoc['thang']);
-                }
-                if (!empty($boLoc['nam'])) {
-                    $query->whereYear('ghi_chu_chi_tieu.ngay_giao_dich', (int) $boLoc['nam']);
-                }
+                $this->apDungLocThangNam($query, $boLoc);
             }
         }
 
-        $tongBanGhi = (clone $query)->count();
-        $tongThu = (float) (clone $query)
-            ->whereIn("ghi_chu_chi_tieu.{$schema['cot_loai']}", ['thu', 'thu_nhap'])
-            ->sum('ghi_chu_chi_tieu.so_tien');
-        $tongChi = (float) (clone $query)
-            ->whereIn("ghi_chu_chi_tieu.{$schema['cot_loai']}", ['chi', 'chi_tieu'])
-            ->sum('ghi_chu_chi_tieu.so_tien');
+        $tongHopRow = (clone $query)
+            ->selectRaw("
+                COUNT(*) as tong_ban_ghi,
+                COALESCE(SUM(CASE WHEN ghi_chu_chi_tieu.{$schema['cot_loai']} IN ('thu', 'thu_nhap') THEN ghi_chu_chi_tieu.so_tien ELSE 0 END), 0) as tong_thu,
+                COALESCE(SUM(CASE WHEN ghi_chu_chi_tieu.{$schema['cot_loai']} IN ('chi', 'chi_tieu') THEN ghi_chu_chi_tieu.so_tien ELSE 0 END), 0) as tong_chi
+            ")
+            ->first();
+
+        $tongBanGhi = (int) ($tongHopRow->tong_ban_ghi ?? 0);
+        $tongThu = (float) ($tongHopRow->tong_thu ?? 0);
+        $tongChi = (float) ($tongHopRow->tong_chi ?? 0);
 
         $perPage = min(50, max(5, (int) ($boLoc['per_page'] ?? 10)));
         $page = max(1, (int) ($boLoc['page'] ?? 1));
@@ -181,6 +175,25 @@ class GhiChuService
                 'last_page'    => max(1, (int) ceil($tongBanGhi / $perPage)),
             ],
         ];
+    }
+
+    private function apDungLocThangNam($query, array $boLoc): void
+    {
+        if (!empty($boLoc['thang']) && !empty($boLoc['nam'])) {
+            $dauThang = Carbon::createFromDate((int) $boLoc['nam'], (int) $boLoc['thang'], 1)->startOfMonth();
+            $query->whereBetween('ghi_chu_chi_tieu.ngay_giao_dich', [
+                $dauThang->format('Y-m-d'),
+                $dauThang->copy()->endOfMonth()->format('Y-m-d'),
+            ]);
+            return;
+        }
+
+        if (!empty($boLoc['thang'])) {
+            $query->whereMonth('ghi_chu_chi_tieu.ngay_giao_dich', (int) $boLoc['thang']);
+        }
+        if (!empty($boLoc['nam'])) {
+            $query->whereYear('ghi_chu_chi_tieu.ngay_giao_dich', (int) $boLoc['nam']);
+        }
     }
 
     public function layDanhMucTuyChon(NguoiDung $nguoiDung): array
@@ -303,7 +316,10 @@ class GhiChuService
             $payload['updated_at'] = now();
         }
 
-        DB::table('ghi_chu_chi_tieu')->where('id', $id)->update($payload);
+        DB::table('ghi_chu_chi_tieu')
+            ->where('id', $id)
+            ->where('nguoi_dung_id', $nguoiDung->id)
+            ->update($payload);
 
         return $this->layChiTiet($nguoiDung, $id);
     }
@@ -424,7 +440,9 @@ class GhiChuService
         $loaiTep = $this->chuyenLoaiTepTuDb($item->loai_tep);
         if (!$loaiTep && $urlTep) {
             $ext = strtolower(pathinfo(parse_url($urlTep, PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
-            $loaiTep = in_array($ext, ['mp4', 'mov', 'webm'], true) ? 'video' : 'image';
+            $loaiTep = in_array($ext, ['mp4', 'mov', 'webm'], true)
+                ? 'video'
+                : ($ext === 'pdf' ? 'tai_lieu' : 'image');
         }
 
         return [
@@ -485,9 +503,12 @@ class GhiChuService
     private function taiLenTep(int $nguoiDungId, UploadedFile $tep): array
     {
         $mime = $tep->getMimeType() ?? '';
-        $loaiTep = Str::startsWith($mime, 'video/') ? 'video' : 'image';
+        $ext = strtolower($tep->getClientOriginalExtension());
+        $loaiTep = Str::startsWith($mime, 'video/')
+            ? 'video'
+            : (($mime === 'application/pdf' || $ext === 'pdf') ? 'tai_lieu' : 'image');
         $thuMuc = "ghi-chu/{$nguoiDungId}/" . date('Y/m');
-        $tenTep = Str::uuid() . '.' . $tep->getClientOriginalExtension();
+        $tenTep = Str::uuid() . '.' . $ext;
 
         if (config('filesystems.disks.r2.key')) {
             $duongDan = Storage::disk('r2')->putFileAs($thuMuc, $tep, $tenTep, [

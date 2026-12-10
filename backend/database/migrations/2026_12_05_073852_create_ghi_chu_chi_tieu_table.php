@@ -30,8 +30,10 @@ return new class extends Migration {
             $table->index(['nguoi_dung_id', 'danh_muc_id'], 'idx_ghichu_nguoidung_danhmuc');
         });
 
-        DB::statement('ALTER TABLE ghi_chu_chi_tieu ADD CONSTRAINT chk_ghichu_sotien CHECK (so_tien > 0)');
-        DB::statement('ALTER TABLE ghi_chu_chi_tieu ADD CONSTRAINT chk_ghichu_kichthuoctep CHECK (kich_thuoc_tep IS NULL OR (kich_thuoc_tep > 0 AND kich_thuoc_tep <= 5242880))');
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement('ALTER TABLE ghi_chu_chi_tieu ADD CONSTRAINT chk_ghichu_sotien CHECK (so_tien > 0)');
+            DB::statement('ALTER TABLE ghi_chu_chi_tieu ADD CONSTRAINT chk_ghichu_kichthuoctep CHECK (kich_thuoc_tep IS NULL OR (kich_thuoc_tep > 0 AND kich_thuoc_tep <= 5242880))');
+        }
     }
 
     public function down(): void

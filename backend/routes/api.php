@@ -6,19 +6,20 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ThongKeController;
 use App\Http\Controllers\Api\TroGiupController;
 use App\Http\Controllers\Api\GhiChuController;
+use App\Http\Controllers\Api\GhiChuVanBanController;
 use App\Http\Controllers\Api\DanhMucController;
 use Illuminate\Support\Facades\Route;
 
-// Nhóm API công khai (Chưa đăng nhập)
+// Nhóm API công khai (Chưa đăng nhập) — giới hạn tần suất chống brute-force / spam
 Route::prefix('auth')->group(function () {
-    Route::post('/dang-ky', [AuthController::class, 'dangKy']);
-    Route::post('/dang-nhap', [AuthController::class, 'dangNhap']);
-    Route::post('/quen-mat-khau', [AuthController::class, 'quenMatKhau']);
-    Route::post('/dat-lai-mat-khau', [AuthController::class, 'datLaiMatKhau']);
+    Route::post('/dang-ky', [AuthController::class, 'dangKy'])->middleware('throttle:5,10');
+    Route::post('/dang-nhap', [AuthController::class, 'dangNhap'])->middleware('throttle:10,1');
+    Route::post('/quen-mat-khau', [AuthController::class, 'quenMatKhau'])->middleware('throttle:5,10');
+    Route::post('/dat-lai-mat-khau', [AuthController::class, 'datLaiMatKhau'])->middleware('throttle:10,10');
 });
 
-Route::post('/tro-giup/kiem-tra', [TroGiupController::class, 'kiemTraEmail'])->middleware('throttle:20,10');
-Route::post('/tro-giup', [TroGiupController::class, 'guiYeuCau'])->middleware('throttle:5,10');
+// Gửi yêu cầu trợ giúp công khai từ màn hình Đăng nhập (chống spam bằng throttle)
+Route::post('/tro-giup', [TroGiupController::class, 'guiYeuCau'])->middleware('throttle:5,1');
 
 // Nhóm API yêu cầu đã đăng nhập & tài khoản đang hoạt động
 Route::middleware(['auth:sanctum', 'hoat_dong'])->group(function () {
@@ -41,6 +42,14 @@ Route::middleware(['auth:sanctum', 'hoat_dong'])->group(function () {
     Route::delete('/ghi-chu/{id}', [GhiChuController::class, 'destroy']);
     Route::patch('/ghi-chu/{id}/khoi-phuc', [GhiChuController::class, 'restore']);
     Route::delete('/ghi-chu/{id}/xoa-vinh-vien', [GhiChuController::class, 'forceDestroy']);
+
+    // Ghi chú văn bản của người dùng
+    Route::get('/ghi-chu-van-ban', [GhiChuVanBanController::class, 'index']);
+    Route::get('/ghi-chu-van-ban/{id}', [GhiChuVanBanController::class, 'show']);
+    Route::post('/ghi-chu-van-ban', [GhiChuVanBanController::class, 'store']);
+    Route::put('/ghi-chu-van-ban/{id}', [GhiChuVanBanController::class, 'update']);
+    Route::patch('/ghi-chu-van-ban/{id}/ghim', [GhiChuVanBanController::class, 'toggleGhim']);
+    Route::delete('/ghi-chu-van-ban/{id}', [GhiChuVanBanController::class, 'destroy']);
 
     // Bên trong Route::middleware(['auth:sanctum', 'hoat_dong'])->group(function () {
     Route::get('/danh-muc', [DanhMucController::class, 'index']);
