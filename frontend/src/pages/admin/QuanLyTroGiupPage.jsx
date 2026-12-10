@@ -23,6 +23,7 @@ const TAB_TRANG_THAI = [
 const NHAN_LOAI_VAN_DE = {
   tai_khoan_bi_khoa: 'Tài khoản bị khóa',
   khong_nhan_duoc_otp: 'Không nhận được OTP',
+  loi_dang_nhap: 'Lỗi đăng nhập',
   khac: 'Vấn đề khác',
 };
 
@@ -129,8 +130,8 @@ export default function QuanLyTroGiupPage() {
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Bộ lọc */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-slate-100/90 p-1 sm:rounded-full">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/70 bg-white p-3.5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl bg-slate-100/90 p-1 dark:bg-slate-800 sm:flex-wrap sm:rounded-full">
           {TAB_TRANG_THAI.map((tab) => (
             <button
               key={tab.value || 'all'}
@@ -139,10 +140,10 @@ export default function QuanLyTroGiupPage() {
                 setTrangThai(tab.value);
                 setTrang(1);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition md:min-h-0 ${
                 trangThai === tab.value
                   ? 'bg-[#043947] text-white shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               <span>{tab.label}</span>
@@ -151,7 +152,7 @@ export default function QuanLyTroGiupPage() {
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                     trangThai === 'cho_xu_ly'
                       ? 'bg-white/20 text-white'
-                      : 'bg-rose-100 text-rose-600'
+                      : 'bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300'
                   }`}
                 >
                   {soChoXuLy}
@@ -172,7 +173,7 @@ export default function QuanLyTroGiupPage() {
                 setTrang(1);
               }}
               placeholder="Tìm email hoặc mã TG-..."
-              className="w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs text-slate-700 placeholder:text-slate-400 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/10 sm:text-sm"
+              className="min-h-[44px] w-full rounded-full border border-slate-200 bg-white py-2 pl-9 pr-4 text-base text-slate-700 placeholder:text-slate-400 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 md:min-h-0 md:text-sm"
             />
           </div>
 
@@ -182,11 +183,12 @@ export default function QuanLyTroGiupPage() {
               setLoaiVanDe(e.target.value);
               setTrang(1);
             }}
-            className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-slate-700 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/10 sm:w-auto sm:text-sm"
+            className="min-h-[44px] w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-base text-slate-700 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:min-h-0 md:w-auto md:text-sm"
           >
             <option value="">Tất cả loại vấn đề</option>
             <option value="tai_khoan_bi_khoa">Tài khoản bị khóa</option>
             <option value="khong_nhan_duoc_otp">Không nhận được OTP</option>
+            <option value="loi_dang_nhap">Lỗi đăng nhập</option>
             <option value="khac">Vấn đề khác</option>
           </select>
         </div>
@@ -196,11 +198,11 @@ export default function QuanLyTroGiupPage() {
       {dangTai ? (
         <SectionLoader text="Đang tải danh sách yêu cầu trợ giúp..." />
       ) : danhSach.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/70 bg-white p-10 text-center shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/70 bg-white p-10 text-center shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
             <LifeBuoy className="h-6 w-6" />
           </span>
-          <p className="mt-3 text-sm font-semibold text-slate-700">
+          <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
             Không có yêu cầu trợ giúp nào phù hợp.
           </p>
         </div>
@@ -211,23 +213,23 @@ export default function QuanLyTroGiupPage() {
             {danhSach.map((item) => (
               <div
                 key={item.id}
-                className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+                className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="font-mono text-xs font-bold text-[#043947]">
+                    <span className="font-mono text-xs font-bold text-[#043947] dark:text-teal-300">
                       {item.ma_yeu_cau}
                     </span>
-                    <p className="mt-0.5 text-sm font-bold text-slate-900">{item.ho_ten}</p>
-                    <p className="text-xs text-slate-500">{item.email_lien_he}</p>
+                    <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">{item.ho_ten}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{item.email_lien_he}</p>
                     <BadgeTaiKhoanHeThong taiKhoan={item.tai_khoan_khop} />
                   </div>
                   <BadgeTrangThai trangThai={item.trang_thai} />
                 </div>
 
-                <div className="mt-3 border-t border-slate-100 pt-2.5 text-xs text-slate-600">
-                  <p className="font-semibold text-slate-800">{item.tieu_de}</p>
-                  <p className="mt-1 text-slate-500">
+                <div className="mt-3 border-t border-slate-100 pt-2.5 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                  <p className="font-semibold text-slate-800 dark:text-slate-100">{item.tieu_de}</p>
+                  <p className="mt-1 text-slate-500 dark:text-slate-400">
                     {NHAN_LOAI_VAN_DE[item.loai_van_de] || item.loai_van_de} •{' '}
                     {new Date(item.created_at).toLocaleString('vi-VN')}
                   </p>
@@ -237,7 +239,7 @@ export default function QuanLyTroGiupPage() {
                   <button
                     type="button"
                     onClick={() => setYeuCauDangXuLy(item)}
-                    className="rounded-full bg-[#043947] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#032c37]"
+                    className="min-h-[40px] rounded-full bg-[#043947] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#032c37]"
                   >
                     Xử lý
                   </button>
@@ -247,10 +249,10 @@ export default function QuanLyTroGiupPage() {
           </div>
 
           {/* Desktop Table (>= 768px) */}
-          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] md:block">
+          <div className="hidden overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900 md:block">
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] divide-y divide-slate-100 text-sm">
-                <thead className="bg-slate-50/70 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <table className="w-full min-w-[780px] divide-y divide-slate-100 text-sm dark:divide-slate-800">
+                <thead className="bg-slate-50/70 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:bg-slate-800/60">
                   <tr>
                     <th className="whitespace-nowrap py-3.5 pl-5 pr-4">Mã yêu cầu</th>
                     <th className="whitespace-nowrap px-4 py-3.5">Người gửi</th>
@@ -260,26 +262,26 @@ export default function QuanLyTroGiupPage() {
                     <th className="whitespace-nowrap py-3.5 pl-4 pr-5 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {danhSach.map((item) => (
-                    <tr key={item.id} className="transition hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap py-4 pl-5 pr-4 font-mono text-xs font-bold text-[#043947]">
+                    <tr key={item.id} className="transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="whitespace-nowrap py-4 pl-5 pr-4 font-mono text-xs font-bold text-[#043947] dark:text-teal-300">
                         {item.ma_yeu_cau}
                       </td>
                       <td className="max-w-[240px] px-4 py-4">
-                        <div className="truncate font-semibold text-slate-900">{item.ho_ten}</div>
-                        <div className="truncate text-xs text-slate-500">{item.email_lien_he}</div>
+                        <div className="truncate font-semibold text-slate-900 dark:text-slate-100">{item.ho_ten}</div>
+                        <div className="truncate text-xs text-slate-500 dark:text-slate-400">{item.email_lien_he}</div>
                         <BadgeTaiKhoanHeThong taiKhoan={item.tai_khoan_khop} />
                       </td>
                       <td className="px-4 py-4">
-                        <div className="text-xs font-semibold text-slate-800">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                           {NHAN_LOAI_VAN_DE[item.loai_van_de] || item.loai_van_de}
                         </div>
-                        <div className="mt-0.5 max-w-[200px] truncate text-xs text-slate-500" title={item.tieu_de}>
+                        <div className="mt-0.5 max-w-[200px] truncate text-xs text-slate-500 dark:text-slate-400" title={item.tieu_de}>
                           {item.tieu_de}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-600">
+                      <td className="whitespace-nowrap px-4 py-4 text-xs text-slate-600 dark:text-slate-400">
                         {new Date(item.created_at).toLocaleString('vi-VN')}
                       </td>
                       <td className="whitespace-nowrap px-4 py-4">
@@ -303,7 +305,7 @@ export default function QuanLyTroGiupPage() {
 
           {/* Phân trang */}
           {phanTrang.last_page > 1 && (
-            <div className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white px-4 py-3 text-xs text-slate-600">
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200/70 bg-white px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
               <span>
                 Trang <strong>{phanTrang.current_page}</strong> / {phanTrang.last_page} (
                 {phanTrang.total} yêu cầu)
@@ -313,7 +315,7 @@ export default function QuanLyTroGiupPage() {
                   type="button"
                   disabled={phanTrang.current_page <= 1}
                   onClick={() => setTrang((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Trước
@@ -322,7 +324,7 @@ export default function QuanLyTroGiupPage() {
                   type="button"
                   disabled={phanTrang.current_page >= phanTrang.last_page}
                   onClick={() => setTrang((p) => p + 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
                 >
                   Sau
                   <ChevronRight className="h-4 w-4" />

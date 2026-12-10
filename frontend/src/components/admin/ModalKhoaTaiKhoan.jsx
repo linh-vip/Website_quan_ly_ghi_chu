@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Lock, X } from 'lucide-react';
+import { useModalBehavior } from '../../hooks/useModalBehavior';
 
 const MAU_LY_DO_KHOA = [
   {
@@ -22,6 +23,13 @@ const MAU_LY_DO_KHOA = [
 
 export default function ModalKhoaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
   const [lyDo, setLyDo] = useState('');
+  const modalRef = useRef(null);
+
+  useModalBehavior({
+    isOpen: Boolean(taiKhoan),
+    onClose,
+    containerRef: modalRef,
+  });
 
   useEffect(() => {
     if (taiKhoan) {
@@ -39,27 +47,27 @@ export default function ModalKhoaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <div className="flex items-center justify-between border-b pb-3">
-          <div className="flex items-center gap-2 text-rose-600">
+      <div ref={modalRef} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b pb-3 dark:border-slate-800">
+          <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
             <Lock className="h-5 w-5" />
             <h3 className="font-semibold">Khóa tài khoản người dùng</h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <p className="text-sm text-slate-600">
-            Tài khoản <span className="font-semibold text-slate-800">{taiKhoan.email}</span> sẽ bị đăng xuất ngay lập tức và không thể truy cập hệ thống.
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Tài khoản <span className="font-semibold text-slate-800 dark:text-slate-100">{taiKhoan.email}</span> sẽ bị đăng xuất ngay lập tức và không thể truy cập hệ thống.
           </p>
 
           <div>
-            <p className="mb-1.5 text-xs font-medium text-slate-500">Chọn nhanh mẫu lý do:</p>
+            <p className="mb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Chọn nhanh mẫu lý do:</p>
             <div className="flex flex-wrap gap-1.5">
               {MAU_LY_DO_KHOA.map((mau) => {
                 const dangChon = lyDo === mau.noiDung;
@@ -70,8 +78,8 @@ export default function ModalKhoaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
                     onClick={() => setLyDo(mau.noiDung)}
                     className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
                       dangChon
-                        ? 'border-rose-300 bg-rose-50 text-rose-700'
-                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100'
+                        ? 'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
                     }`}
                   >
                     {mau.nhan}

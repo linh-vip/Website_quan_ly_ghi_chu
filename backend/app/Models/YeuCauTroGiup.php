@@ -10,6 +10,7 @@ class YeuCauTroGiup extends Model
 
     protected $fillable = [
         'ma_yeu_cau',
+        'nguoi_dung_id',
         'ho_ten',
         'email_lien_he',
         'loai_van_de',
@@ -27,6 +28,11 @@ class YeuCauTroGiup extends Model
         return [
             'thoi_gian_xu_ly' => 'datetime',
         ];
+    }
+
+    public function nguoiDung()
+    {
+        return $this->belongsTo(NguoiDung::class, 'nguoi_dung_id');
     }
 
     public function adminXuLy()

@@ -18,10 +18,11 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Build React Frontend
+      - name: Lint & Build React Frontend
         working-directory: frontend
         run: |
           npm install
+          npm run lint
           npm run build
 
       - name: Setup PHP
@@ -29,7 +30,15 @@ jobs:
         with:
           php-version: '8.2'
 
-      - name: Install Laravel Dependencies
+      - name: Install & Test Laravel Backend
+        working-directory: backend
+        run: |
+          composer install --optimize-autoloader --ignore-platform-reqs
+          php -r "file_exists('.env') || copy('.env.example', '.env');"
+          php artisan key:generate
+          php artisan test
+
+      - name: Install Production Laravel Dependencies
         working-directory: backend
         run: composer install --no-dev --optimize-autoloader --ignore-platform-reqs
 

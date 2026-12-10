@@ -44,14 +44,18 @@ export default function LichChiTieuThang({
   onThayDoiBoLoc,
 }) {
   const [cheDoChon, setCheDoChon] = useState('mot_ngay');
+  const [homNay] = useState(() => dinhDangNgayISO(new Date()));
   const duLieu = duLieuNgay || thongKeNgay;
-  const boLoc = boLocNgay || {
-    ...BO_LOC_MAC_DINH,
-    cheDo: ngayChon ? 'mot_ngay' : 'thang',
-    ngay: ngayChon,
-  };
+  const boLoc = useMemo(
+    () =>
+      boLocNgay || {
+        ...BO_LOC_MAC_DINH,
+        cheDo: ngayChon ? 'mot_ngay' : 'thang',
+        ngay: ngayChon,
+      },
+    [boLocNgay, ngayChon]
+  );
 
-  const homNay = dinhDangNgayISO(new Date());
   const danhSachO = useMemo(() => {
     const ngayDauThang = new Date(nam, thang - 1, 1);
     const viTriBatDau = (ngayDauThang.getDay() + 6) % 7;
@@ -173,49 +177,74 @@ export default function LichChiTieuThang({
       : 'Chạm vào ngày để xem ghi chú ngày đó';
 
   return (
-    <div className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-      <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-        <div className="flex items-start gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#043947]/10 text-[#043947]">
+    <div className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.03)] dark:border-slate-800 dark:bg-slate-900 sm:p-4">
+      <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="flex min-w-0 items-start gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#043947]/10 text-[#043947] dark:bg-teal-900/40 dark:text-teal-300">
             <CalendarDays className="h-4 w-4" />
           </span>
-          <div>
-            <h2 className="text-sm font-bold text-slate-900">Lịch chi tiêu Tháng {thang}/{nam}</h2>
-            <p className="text-[11px] text-slate-500">{huongDan}</p>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">Lịch chi tiêu Tháng {thang}/{nam}</h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">{huongDan}</p>
           </div>
         </div>
-        <button type="button" onClick={datLaiCaThang} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-[#043947]">
+        <button
+          type="button"
+          onClick={datLaiCaThang}
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-[#043947] transition hover:bg-slate-200 dark:bg-slate-800 dark:text-teal-300 dark:hover:bg-slate-700 sm:min-h-0"
+        >
           <RotateCcw className="h-3 w-3" /> Cả tháng
         </button>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
         {[
           ['mot_ngay', '1 ngày'],
           ['khoang_ngay', 'Khoảng ngày'],
           ['nhieu_ngay', 'Chọn lẻ'],
         ].map(([id, label]) => (
-          <button key={id} type="button" onClick={() => doiCheDo(id)} className={`rounded-lg py-1.5 text-xs font-semibold ${cheDoChon === id ? 'bg-white text-[#043947] shadow-xs' : 'text-slate-600'}`}>
+          <button
+            key={id}
+            type="button"
+            onClick={() => doiCheDo(id)}
+            className={`min-h-[38px] rounded-lg py-1.5 text-xs font-semibold transition sm:min-h-0 ${
+              cheDoChon === id
+                ? 'bg-white text-[#043947] shadow-xs dark:bg-slate-700 dark:text-teal-300'
+                : 'text-slate-600 dark:text-slate-300'
+            }`}
+          >
             {label}
           </button>
         ))}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-slate-400">Chọn nhanh:</span>
-        <button type="button" onClick={chonTuanNay} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Tuần này</button>
-        <button type="button" onClick={chon3NgayGanNhat} className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">3 ngày gần nhất</button>
+      <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <span className="shrink-0 text-[11px] text-slate-400 dark:text-slate-500">Chọn nhanh:</span>
+        <button
+          type="button"
+          onClick={chonTuanNay}
+          className="min-h-[36px] shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:min-h-0"
+        >
+          Tuần này
+        </button>
+        <button
+          type="button"
+          onClick={chon3NgayGanNhat}
+          className="min-h-[36px] shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 sm:min-h-0"
+        >
+          3 ngày gần nhất
+        </button>
       </div>
 
       <div className="mt-3 grid grid-cols-7 text-center">
         {THU_TRONG_TUAN.map((thu, idx) => (
-          <div key={thu} className={`py-1 text-[11px] font-bold ${idx >= 5 ? 'text-rose-500' : 'text-slate-400'}`}>{thu}</div>
+          <div key={thu} className={`py-1 text-[11px] font-bold ${idx >= 5 ? 'text-rose-500' : 'text-slate-400 dark:text-slate-500'}`}>{thu}</div>
         ))}
       </div>
 
-      <div className="mt-1 grid grid-cols-7 gap-1">
+      <div className="mt-1 grid grid-cols-7 gap-0.5 sm:gap-1">
         {danhSachO.map((cell, index) => {
-          if (!cell) return <div key={`empty-${index}`} className="h-14" />;
+          if (!cell) return <div key={`empty-${index}`} className="h-12 sm:h-14" />;
           const thongKe = duLieu[cell.iso];
           const tongChi = Number(thongKe?.tong_chi || 0);
           const tongThu = Number(thongKe?.tong_thu || 0);
@@ -223,34 +252,57 @@ export default function LichChiTieuThang({
           const laHomNay = cell.iso === homNay;
           const tooltip = [`Ngày ${cell.ngay}/${thang}/${nam}`, tongChi > 0 ? `Chi: -${dinhDangTien(tongChi)}` : null, tongThu > 0 ? `Thu: +${dinhDangTien(tongThu)}` : null].filter(Boolean).join(' | ');
           const style = trangThai === 'selected'
-            ? 'border-[#043947] bg-[#043947] text-white'
+            ? 'border-[#043947] bg-[#043947] text-white dark:border-teal-500 dark:bg-teal-700'
             : trangThai === 'in-range'
-              ? 'border-[#043947]/25 bg-[#043947]/10 text-[#043947]'
+              ? 'border-[#043947]/25 bg-[#043947]/10 text-[#043947] dark:border-teal-500/40 dark:bg-teal-950/60 dark:text-teal-200'
               : tongChi > 0
-                ? 'border-rose-100 bg-rose-50/40'
-                : 'border-slate-100 bg-white hover:bg-slate-50';
+                ? 'border-rose-100 bg-rose-50/40 dark:border-rose-900/40 dark:bg-rose-950/20'
+                : 'border-slate-100 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800';
 
           return (
-            <button key={cell.iso} type="button" title={tooltip} onClick={() => xuLyChamNgay(cell.iso)} className={`flex h-14 flex-col items-center justify-between rounded-xl border p-1.5 transition ${style}`}>
-              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${trangThai === 'selected' ? 'bg-white/20 text-white' : laHomNay ? 'bg-[#043947] text-white' : 'text-slate-700'}`}>{cell.ngay}</span>
-              {tongChi > 0 ? <span className={`text-[10px] font-bold ${trangThai === 'selected' ? 'text-rose-200' : 'text-rose-600'}`}>-{rutGonTien(tongChi)}</span>
-                : tongThu > 0 ? <span className={`text-[10px] font-bold ${trangThai === 'selected' ? 'text-emerald-200' : 'text-emerald-600'}`}>+{rutGonTien(tongThu)}</span>
-                  : <span className="text-[10px] text-transparent">-</span>}
+            <button
+              key={cell.iso}
+              type="button"
+              title={tooltip}
+              onClick={() => xuLyChamNgay(cell.iso)}
+              className={`flex min-h-[48px] min-w-0 flex-col items-center justify-between overflow-hidden rounded-xl border px-0.5 py-1 transition sm:h-14 sm:p-1.5 ${style}`}
+            >
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${trangThai === 'selected' ? 'bg-white/20 text-white' : laHomNay ? 'bg-[#043947] text-white dark:bg-teal-600' : 'text-slate-700 dark:text-slate-200'}`}>{cell.ngay}</span>
+              {tongChi > 0 ? (
+                <span className={`max-w-full truncate text-[9px] font-bold leading-none sm:text-[10px] ${trangThai === 'selected' ? 'text-rose-200' : 'text-rose-600 dark:text-rose-400'}`}>
+                  -{rutGonTien(tongChi)}
+                </span>
+              ) : tongThu > 0 ? (
+                <span className={`max-w-full truncate text-[9px] font-bold leading-none sm:text-[10px] ${trangThai === 'selected' ? 'text-emerald-200' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                  +{rutGonTien(tongThu)}
+                </span>
+              ) : (
+                <span className="text-[9px] leading-none text-transparent sm:text-[10px]">-</span>
+              )}
             </button>
           );
         })}
       </div>
 
       {thongKeVungChon && (
-        <div className="mt-4 rounded-2xl border border-[#043947]/15 bg-[#043947]/[0.04] p-3">
-          <div className="flex items-center justify-between text-xs font-bold text-[#043947]">
+        <div className="mt-4 rounded-2xl border border-[#043947]/15 bg-[#043947]/[0.04] p-3 dark:border-teal-800/40 dark:bg-teal-950/25">
+          <div className="flex items-center justify-between text-xs font-bold text-[#043947] dark:text-teal-300">
             <span>Tổng kết {thongKeVungChon.soNgay} ngày đã chọn</span>
-            <button type="button" onClick={datLaiCaThang} className="text-[11px] text-slate-500 underline">Bỏ chọn</button>
+            <button type="button" onClick={datLaiCaThang} className="min-h-[32px] px-1 text-[11px] text-slate-500 underline dark:text-slate-400">Bỏ chọn</button>
           </div>
-          <div className="mt-2 grid grid-cols-3 gap-2 text-xs">
-            <div className="rounded-xl bg-white px-2.5 py-1.5"><div className="text-[10px] text-slate-400">Thu</div><div className="font-bold text-emerald-600">+{dinhDangTien(thongKeVungChon.thu)}</div></div>
-            <div className="rounded-xl bg-white px-2.5 py-1.5"><div className="text-[10px] text-slate-400">Chi</div><div className="font-bold text-rose-600">-{dinhDangTien(thongKeVungChon.chi)}</div></div>
-            <div className="rounded-xl bg-white px-2.5 py-1.5"><div className="text-[10px] text-slate-400">Chênh lệch</div><div className="font-bold text-slate-900">{thongKeVungChon.chenhLech >= 0 ? '+' : '-'}{dinhDangTien(thongKeVungChon.chenhLech)}</div></div>
+          <div className="mt-2 grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+            <div className="flex items-center justify-between rounded-xl bg-white px-2.5 py-1.5 dark:bg-slate-800 sm:block">
+              <div className="text-[10px] text-slate-400">Thu</div>
+              <div className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">+{dinhDangTien(thongKeVungChon.thu)}</div>
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-white px-2.5 py-1.5 dark:bg-slate-800 sm:block">
+              <div className="text-[10px] text-slate-400">Chi</div>
+              <div className="font-bold tabular-nums text-rose-600 dark:text-rose-400">-{dinhDangTien(thongKeVungChon.chi)}</div>
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-white px-2.5 py-1.5 dark:bg-slate-800 sm:block">
+              <div className="text-[10px] text-slate-400">Chênh lệch</div>
+              <div className="font-bold tabular-nums text-slate-900 dark:text-slate-100">{thongKeVungChon.chenhLech >= 0 ? '+' : '-'}{dinhDangTien(thongKeVungChon.chenhLech)}</div>
+            </div>
           </div>
         </div>
       )}

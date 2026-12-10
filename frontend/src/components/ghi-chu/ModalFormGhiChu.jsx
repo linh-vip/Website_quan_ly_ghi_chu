@@ -1,8 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
-import { X, Upload, Trash2, Loader2, AlertCircle, Image as ImageIcon, Film } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { X, Loader2, AlertCircle, Plus } from 'lucide-react';
 import { ghiChuApi } from '../../api/ghiChuApi';
+import { danhMucApi } from '../../api/danhMucApi';
 import { useUi } from '../../contexts/UiContext';
-import { compressImage } from '../../utils/compressImage';
+import { useModalBehavior } from '../../hooks/useModalBehavior';
+import IconDanhMuc, { tuDongChonIconKey } from '../common/IconDanhMuc';
+import ChonBieuTuongDanhMuc from '../danh-muc/ChonBieuTuongDanhMuc';
+import KhuVucDinhKemTep from './KhuVucDinhKemTep';
 
 const layNgayHomNay = () => {
   const now = new Date();
@@ -19,9 +23,10 @@ export default function ModalFormGhiChu({
   ngayMacDinh = '',
   onDong,
   onThanhCong,
+  onDanhMucMoi,
 }) {
-  const { showAlert } = useUi();
-  const inputTepRef = useRef(null);
+  const { showAlert, invalidateThongKeCache } = useUi();
+  const modalRef = useRef(null);
 
   const [form, setForm] = useState({
     loai_giao_dich: 'chi',
@@ -31,19 +36,58 @@ export default function ModalFormGhiChu({
     noi_dung: '',
   });
   const [tepMoi, setTepMoi] = useState(null);
-  const [xemTruocTepMoi, setXemTruocTepMoi] = useState(null);
   const [xoaTepCu, setXoaTepCu] = useState(false);
   const [loiForm, setLoiForm] = useState('');
   const [dangNenAnh, setDangNenAnh] = useState(false);
   const [dangLuu, setDangLuu] = useState(false);
+
+  // Form tạo nhanh danh mục ngay trong modal
+  const [danhMucBoSung, setDanhMucBoSung] = useState([]);
+  const [moTaoNhanhDanhMuc, setMoTaoNhanhDanhMuc] = useState(false);
+
+  useModalBehavior({
+    isOpen: mo,
+    onClose: () => {
+      if (moTaoNhanhDanhMuc) {
+        setMoTaoNhanhDanhMuc(false);
+        return;
+      }
+      onDong();
+    },
+    containerRef: modalRef,
+  });
+  const [formDanhMucNhanh, setFormDanhMucNhanh] = useState({
+    ten_danh_muc: '',
+    bieu_tuong: 'tag',
+    mau_sac: '#043947',
+  });
+  const [daChonIconNhanh, setDaChonIconNhanh] = useState(false);
+  const [loiDanhMucNhanh, setLoiDanhMucNhanh] = useState('');
+  const [dangTaoDanhMucNhanh, setDangTaoDanhMucNhanh] = useState(false);
+
+  const danhMucKetHop = useMemo(() => {
+    const map = new Map();
+    [...danhMucList, ...danhMucBoSung].forEach((dm) => {
+      if (dm?.id != null) map.set(String(dm.id), dm);
+    });
+    return Array.from(map.values());
+  }, [danhMucList, danhMucBoSung]);
 
   useEffect(() => {
     if (!mo) return;
     setLoiForm('');
     setDangNenAnh(false);
     setTepMoi(null);
-    setXemTruocTepMoi(null);
     setXoaTepCu(false);
+    setDanhMucBoSung([]);
+    setMoTaoNhanhDanhMuc(false);
+    setLoiDanhMucNhanh('');
+    setFormDanhMucNhanh({
+      ten_danh_muc: '',
+      bieu_tuong: 'tag',
+      mau_sac: '#043947',
+    });
+    setDaChonIconNhanh(false);
 
     if (ghiChuSua) {
       setForm({
@@ -63,26 +107,28 @@ export default function ModalFormGhiChu({
         noi_dung: '',
       });
     }
-  }, [mo, ghiChuSua, danhMucList, ngayMacDinh]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mo, ghiChuSua, ngayMacDinh]);
 
   useEffect(() => {
-    return () => {
-      if (xemTruocTepMoi?.url) {
-        URL.revokeObjectURL(xemTruocTepMoi.url);
-      }
-    };
-  }, [xemTruocTepMoi]);
+    if (!mo || ghiChuSua || form.danh_muc_id || danhMucKetHop.length === 0) return;
+    const dmMacDinh =
+      danhMucKetHop.find((dm) => dm.loai_giao_dich === form.loai_giao_dich) || danhMucKetHop[0];
+    if (dmMacDinh) {
+      setForm((prev) => ({ ...prev, danh_muc_id: String(dmMacDinh.id) }));
+    }
+  }, [mo, ghiChuSua, form.danh_muc_id, form.loai_giao_dich, danhMucKetHop]);
 
   if (!mo) return null;
 
-  const danhMucTheoLoai = danhMucList.filter(
+  const danhMucTheoLoai = danhMucKetHop.filter(
     (dm) => !dm.loai_giao_dich || dm.loai_giao_dich === form.loai_giao_dich
   );
   const danhSachDanhMucHienThi =
-    danhMucTheoLoai.length > 0 ? danhMucTheoLoai : danhMucList;
+    danhMucTheoLoai.length > 0 ? danhMucTheoLoai : danhMucKetHop;
 
   const doiLoaiGiaoDich = (loaiMoi) => {
-    const danhMucPhuHop = danhMucList.filter((dm) => dm.loai_giao_dich === loaiMoi);
+    const danhMucPhuHop = danhMucKetHop.filter((dm) => dm.loai_giao_dich === loaiMoi);
     const conHopLe = danhMucPhuHop.some((dm) => String(dm.id) === String(form.danh_muc_id));
 
     setForm((prev) => ({
@@ -92,44 +138,52 @@ export default function ModalFormGhiChu({
         ? prev.danh_muc_id
         : danhMucPhuHop[0]
           ? String(danhMucPhuHop[0].id)
-          : prev.danh_muc_id,
+          : '',
     }));
   };
 
-  const chonTep = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (xemTruocTepMoi?.url) {
-      URL.revokeObjectURL(xemTruocTepMoi.url);
-    }
-
-    setDangNenAnh(true);
-    try {
-      const processedFile = file.type?.startsWith('image/')
-        ? await compressImage(file)
-        : file;
-
-      setTepMoi(processedFile);
-      setXoaTepCu(false);
-      setXemTruocTepMoi({
-        url: URL.createObjectURL(processedFile),
-        laVideo: processedFile.type.startsWith('video/'),
-        ten: processedFile.name,
-      });
-    } finally {
-      setDangNenAnh(false);
-    }
+  const moDongTaoNhanh = () => {
+    setLoiDanhMucNhanh('');
+    setFormDanhMucNhanh({
+      ten_danh_muc: '',
+      bieu_tuong: 'tag',
+      mau_sac: '#043947',
+    });
+    setDaChonIconNhanh(false);
+    setMoTaoNhanhDanhMuc((prev) => !prev);
   };
 
-  const goTepMoi = () => {
-    if (xemTruocTepMoi?.url) {
-      URL.revokeObjectURL(xemTruocTepMoi.url);
+  const xuLyTaoNhanhDanhMuc = async () => {
+    setLoiDanhMucNhanh('');
+    const tenSach = formDanhMucNhanh.ten_danh_muc.trim();
+    if (!tenSach) {
+      setLoiDanhMucNhanh('Vui lòng nhập tên danh mục.');
+      return;
     }
-    setTepMoi(null);
-    setXemTruocTepMoi(null);
-    if (inputTepRef.current) {
-      inputTepRef.current.value = '';
+
+    setDangTaoDanhMucNhanh(true);
+    try {
+      const res = await danhMucApi.taoMoi({
+        ten_danh_muc: tenSach,
+        loai_giao_dich: form.loai_giao_dich,
+        bieu_tuong: formDanhMucNhanh.bieu_tuong || 'tag',
+        mau_sac: formDanhMucNhanh.mau_sac || '#043947',
+        mo_ta: '',
+      });
+      const danhMucMoi = res.data;
+      if (danhMucMoi) {
+        setDanhMucBoSung((prev) => [...prev, danhMucMoi]);
+        setForm((prev) => ({ ...prev, danh_muc_id: String(danhMucMoi.id) }));
+      }
+      setMoTaoNhanhDanhMuc(false);
+      showAlert('success', 'Đã tạo danh mục mới và tự động chọn.');
+      invalidateThongKeCache();
+      onDanhMucMoi?.();
+    } catch (err) {
+      const firstErr = err.errors ? Object.values(err.errors)[0][0] : err.message;
+      setLoiDanhMucNhanh(firstErr || 'Không thể tạo danh mục mới.');
+    } finally {
+      setDangTaoDanhMucNhanh(false);
     }
   };
 
@@ -167,6 +221,7 @@ export default function ModalFormGhiChu({
         await ghiChuApi.taoMoi(formData);
         showAlert('success', 'Đã thêm ghi chú thu chi mới.');
       }
+      invalidateThongKeCache();
       onThanhCong();
       onDong();
     } catch (err) {
@@ -176,32 +231,42 @@ export default function ModalFormGhiChu({
     }
   };
 
-  const dangCoTepCu = Boolean(ghiChuSua?.duong_dan_tep) && !xoaTepCu && !xemTruocTepMoi;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-              {ghiChuSua ? 'Chỉnh sửa ghi chú thu chi' : 'Thêm ghi chú thu chi'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              Điền thông tin khoản giao dịch và hóa đơn nếu có
-            </p>
-          </div>
+    <div
+      onClick={onDong}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+    >
+      <div
+        ref={modalRef}
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl"
+      >
+        {/* Sticky Header */}
+        <div className="shrink-0 border-b border-slate-100 px-5 pb-3 pt-2.5 dark:border-slate-800 sm:px-6 sm:pt-5">
+          <div className="mx-auto mb-2.5 h-1.5 w-10 rounded-full bg-slate-200 dark:bg-slate-700 sm:hidden" />
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 sm:text-lg">
+                {ghiChuSua ? 'Chỉnh sửa ghi chú thu chi' : 'Thêm ghi chú thu chi'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Điền thông tin khoản giao dịch và hóa đơn nếu có
+              </p>
+            </div>
 
-          <button
-            type="button"
-            onClick={onDong}
-            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
+            <button
+              type="button"
+              onClick={onDong}
+              aria-label="Đóng"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 sm:min-h-0 sm:min-w-0 sm:p-1.5"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={xuLyLuu} className="mt-4 space-y-4">
+        <form onSubmit={xuLyLuu} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
           {loiForm && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -243,13 +308,23 @@ export default function ModalFormGhiChu({
           {/* Danh mục & Ngày giao dịch */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Danh mục <span className="text-rose-500">*</span>
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Danh mục <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={moDongTaoNhanh}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#043947]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#043947] transition hover:bg-[#043947]/15 dark:bg-teal-900/50 dark:text-teal-300 dark:hover:bg-teal-900/70"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>{moTaoNhanhDanhMuc ? 'Đóng' : 'Tạo nhanh'}</span>
+                </button>
+              </div>
               <select
                 value={form.danh_muc_id}
                 onChange={(e) => setForm({ ...form, danh_muc_id: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 focus:border-[#043947] focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base font-semibold text-slate-800 focus:border-[#043947] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:min-h-0 md:text-sm"
                 required
               >
                 <option value="">-- Chọn danh mục --</option>
@@ -262,18 +337,108 @@ export default function ModalFormGhiChu({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Ngày giao dịch <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
                 value={form.ngay_giao_dich}
                 onChange={(e) => setForm({ ...form, ngay_giao_dich: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-800 focus:border-[#043947] focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-base font-semibold text-slate-800 focus:border-[#043947] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:min-h-0 md:text-sm"
                 required
               />
             </div>
           </div>
+
+          {/* Form thu gọn tạo nhanh danh mục */}
+          {moTaoNhanhDanhMuc && (
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/90 p-3.5 dark:border-slate-700 dark:bg-slate-800/80">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
+                    style={{ backgroundColor: formDanhMucNhanh.mau_sac }}
+                  >
+                    <IconDanhMuc
+                      bieuTuong={formDanhMucNhanh.bieu_tuong}
+                      tenDanhMuc={formDanhMucNhanh.ten_danh_muc}
+                      className="h-4 w-4"
+                    />
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      Tạo nhanh danh mục {form.loai_giao_dich === 'thu' ? 'Khoản thu (+)' : 'Khoản chi (-)'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Sẽ tự động chọn sau khi tạo xong
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {loiDanhMucNhanh && (
+                <p className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-300">
+                  {loiDanhMucNhanh}
+                </p>
+              )}
+
+              <div>
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={formDanhMucNhanh.ten_danh_muc}
+                  onChange={(e) => {
+                    const tenMoi = e.target.value;
+                    setFormDanhMucNhanh((prev) => ({
+                      ...prev,
+                      ten_danh_muc: tenMoi,
+                      bieu_tuong: daChonIconNhanh ? prev.bieu_tuong : tuDongChonIconKey(tenMoi),
+                    }));
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      xuLyTaoNhanhDanhMuc();
+                    }
+                  }}
+                  placeholder="Nhập tên danh mục mới..."
+                  className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-[#043947] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 md:min-h-0 md:text-xs"
+                />
+              </div>
+
+              <ChonBieuTuongDanhMuc
+                bieuTuong={formDanhMucNhanh.bieu_tuong}
+                mauSac={formDanhMucNhanh.mau_sac}
+                onChonBieuTuong={(key) => {
+                  setDaChonIconNhanh(true);
+                  setFormDanhMucNhanh((prev) => ({ ...prev, bieu_tuong: key }));
+                }}
+                onChonMauSac={(maMau) =>
+                  setFormDanhMucNhanh((prev) => ({ ...prev, mau_sac: maMau }))
+                }
+              />
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={dangTaoDanhMucNhanh}
+                  onClick={() => setMoTaoNhanhDanhMuc(false)}
+                  className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  disabled={dangTaoDanhMucNhanh}
+                  onClick={xuLyTaoNhanhDanhMuc}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#043947] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#032c37] disabled:opacity-60"
+                >
+                  {dangTaoDanhMucNhanh && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>Tạo danh mục</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Số tiền */}
           <div>
@@ -282,12 +447,13 @@ export default function ModalFormGhiChu({
             </label>
             <input
               type="number"
+              inputMode="decimal"
               min="1"
               step="any"
               placeholder="Ví dụ: 50000"
               value={form.so_tien}
               onChange={(e) => setForm({ ...form, so_tien: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-[#043947] focus:outline-none"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-[#043947] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:text-sm"
               required
             />
           </div>
@@ -303,118 +469,41 @@ export default function ModalFormGhiChu({
               placeholder="Nhập mô tả khoản thu/chi..."
               value={form.noi_dung}
               onChange={(e) => setForm({ ...form, noi_dung: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#043947] focus:outline-none sm:text-sm"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-base text-slate-800 placeholder:text-slate-400 focus:border-[#043947] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:text-sm"
             />
           </div>
 
           {/* Đính kèm ảnh / video hóa đơn */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Ảnh / Video hóa đơn (tối đa 20MB)
-            </label>
+          <KhuVucDinhKemTep
+            ghiChuSua={ghiChuSua}
+            tepMoi={tepMoi}
+            xoaTepCu={xoaTepCu}
+            dangNenAnh={dangNenAnh}
+            onChonTepMoi={(file) => {
+              setTepMoi(file);
+              setXoaTepCu(false);
+            }}
+            onGoTepMoi={() => setTepMoi(null)}
+            onXoaTepCu={() => setXoaTepCu(true)}
+            onDangNenAnhChange={setDangNenAnh}
+          />
 
-            {xemTruocTepMoi ? (
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2">
-                {xemTruocTepMoi.laVideo ? (
-                  <video
-                    src={xemTruocTepMoi.url}
-                    controls
-                    className="max-h-44 w-full rounded-xl object-contain"
-                  />
-                ) : (
-                  <img
-                    src={xemTruocTepMoi.url}
-                    alt="Xem trước tệp đính kèm"
-                    className="max-h-44 w-full rounded-xl object-contain"
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={goTepMoi}
-                  className="mt-2 inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Gỡ tệp vừa chọn</span>
-                </button>
-              </div>
-            ) : dangCoTepCu ? (
-              <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 p-2">
-                {ghiChuSua.loai_tep === 'video' ? (
-                  <video
-                    src={ghiChuSua.duong_dan_tep}
-                    controls
-                    className="max-h-44 w-full rounded-xl object-contain"
-                  />
-                ) : (
-                  <img
-                    src={ghiChuSua.duong_dan_tep}
-                    alt="Hóa đơn hiện tại"
-                    loading="lazy"
-                    decoding="async"
-                    className="max-h-44 w-full rounded-xl object-contain"
-                  />
-                )}
-                <div className="mt-2 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => inputTepRef.current?.click()}
-                    className="inline-flex items-center gap-1 rounded-lg bg-slate-200/80 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-200"
-                  >
-                    <Upload className="h-3.5 w-3.5" />
-                    <span>Thay tệp khác</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setXoaTepCu(true)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Xóa tệp hiện tại</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => inputTepRef.current?.click()}
-                className="flex w-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-4 text-center transition hover:border-[#043947] hover:bg-slate-100/70"
-              >
-                <div className="flex items-center gap-2 text-slate-500">
-                  <ImageIcon className="h-4 w-4 text-[#043947]" />
-                  <Film className="h-4 w-4 text-[#043947]" />
-                </div>
-                <span className="mt-1.5 text-xs font-semibold text-slate-700">
-                  Bấm để chọn ảnh hoặc video đính kèm
-                </span>
-                <span className="mt-0.5 text-[11px] text-slate-400">
-                  JPG, PNG, WEBP, GIF, MP4, MOV, WEBM
-                </span>
-              </button>
-            )}
-
-            <input
-              ref={inputTepRef}
-              type="file"
-              accept="image/*,video/*"
-              onChange={chonTep}
-              className="hidden"
-            />
           </div>
 
-          {/* Nút hành động */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+          {/* Sticky Footer */}
+          <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-slate-100 bg-white/95 px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-900/95 sm:px-6 sm:py-4">
             <button
               type="button"
               onClick={onDong}
               disabled={dangLuu || dangNenAnh}
-              className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60 sm:text-sm"
+              className="min-h-[44px] rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 sm:min-h-0 sm:text-sm"
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
               disabled={dangLuu || dangNenAnh}
-              className="inline-flex items-center gap-2 rounded-full bg-[#043947] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#032c37] disabled:opacity-60 sm:text-sm"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#043947] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#032c37] disabled:opacity-60 sm:min-h-0 sm:text-sm"
             >
               {(dangLuu || dangNenAnh) && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>

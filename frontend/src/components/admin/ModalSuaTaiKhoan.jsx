@@ -1,11 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { UserCog, X, Loader2 } from 'lucide-react';
+import { useModalBehavior } from '../../hooks/useModalBehavior';
 
 export default function ModalSuaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
   const [hoTen, setHoTen] = useState('');
   const [email, setEmail] = useState('');
   const [vaiTro, setVaiTro] = useState('nguoi_dung');
   const [dangLuu, setDangLuu] = useState(false);
+  const modalRef = useRef(null);
+
+  useModalBehavior({
+    isOpen: Boolean(taiKhoan),
+    onClose,
+    containerRef: modalRef,
+  });
 
   useEffect(() => {
     if (taiKhoan) {
@@ -38,17 +46,18 @@ export default function ModalSuaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
     >
       <div
+        ref={modalRef}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:border dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
-          <div className="flex items-center gap-2.5 text-[#043947]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#043947]/10">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 text-[#043947] dark:text-teal-300">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#043947]/10 dark:bg-teal-900/40">
               <UserCog className="h-5 w-5" />
             </span>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Cập nhật thông tin tài khoản</h3>
-              <p className="text-xs text-slate-500">{taiKhoan.email}</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Cập nhật thông tin tài khoản</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{taiKhoan.email}</p>
             </div>
           </div>
 
@@ -57,7 +66,7 @@ export default function ModalSuaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
             onClick={onClose}
             disabled={dangLuu}
             aria-label="Đóng"
-            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" />
           </button>
@@ -65,7 +74,7 @@ export default function ModalSuaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Họ và tên <span className="text-rose-500">*</span>
             </label>
             <input
@@ -75,12 +84,12 @@ export default function ModalSuaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
               value={hoTen}
               onChange={(e) => setHoTen(e.target.value)}
               placeholder="Nhập họ và tên"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/15"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-800 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:min-h-0 md:text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Địa chỉ Email <span className="text-rose-500">*</span>
             </label>
             <input
@@ -90,18 +99,18 @@ export default function ModalSuaTaiKhoan({ taiKhoan, onClose, onSubmit }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="email@domain.com"
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/15"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-800 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:min-h-0 md:text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Vai trò tài khoản
             </label>
             <select
               value={vaiTro}
               onChange={(e) => setVaiTro(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/15"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-800 focus:border-[#043947] focus:outline-none focus:ring-2 focus:ring-[#043947]/15 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 md:min-h-0 md:text-sm"
             >
               <option value="nguoi_dung">Người dùng</option>
               <option value="quan_tri_vien">Quản trị viên</option>

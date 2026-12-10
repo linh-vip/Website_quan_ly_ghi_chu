@@ -42,11 +42,8 @@ export default function AuthLayout({ title, description, hero, children, footer 
         </div>
       </main>
 
-      <footer className="mx-auto mt-6 flex w-full max-w-5xl flex-col items-center justify-between gap-2 px-1 text-center text-xs text-slate-400 sm:flex-row sm:text-left">
+      <footer className="mx-auto mt-6 flex w-full max-w-5xl items-center justify-center px-1 text-center text-xs text-slate-400 sm:justify-between sm:text-left">
         <p>© 2026 GhiChú+. Dữ liệu ghi chú &amp; chi tiêu được bảo mật riêng tư.</p>
-        <Link to="/tro-giup" className="rounded hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-brand">
-          Trợ giúp
-        </Link>
       </footer>
     </div>
   );

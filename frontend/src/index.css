@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-brand: #043947;
@@ -10,8 +11,7 @@
 /*
  * Chống iOS Safari tự phóng to trang khi focus vào ô nhập liệu.
  * iOS chỉ zoom khi font-size của control < 16px, nên ép 16px cho mọi form
- * trên thiết bị cảm ứng. Không dùng maximum-scale để vẫn cho phép người dùng
- * tự zoom (accessibility).
+ * trên màn hình di động (< 768px) và thiết bị cảm ứng.
  */
 html {
   -webkit-text-size-adjust: 100%;
@@ -22,12 +22,28 @@ body {
   overflow-x: clip;
 }
 
-@media (hover: none) and (pointer: coarse) {
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
   select,
   textarea {
     font-size: 16px;
   }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Thành phần dùng chung cho các trang xác thực (đăng nhập / đăng ký) */
@@ -37,7 +53,7 @@ body {
   }
 
   .auth-input {
-    @apply w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3.5 text-base text-slate-800 transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 sm:py-2.5 sm:text-sm;
+    @apply w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3.5 text-base text-slate-800 transition-colors placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 md:py-2.5 md:text-sm;
   }
 
   .auth-input-icon {

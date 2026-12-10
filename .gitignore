@@ -16,7 +16,12 @@ docker-compose.*.yml
 node_modules/
 vendor/
 dist/
+frontend/dist/
 deploy_output/
+
+# Logs & local database dumps
+backend/storage/logs/laravel.log
+backend/quan_ly_ghi_chu
 
 # OS files
 .DS_Store
